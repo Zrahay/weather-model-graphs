@@ -235,3 +235,215 @@ def create_oskarsson_hierarchical_graph(
         decode_mask=decode_mask,
         return_components=return_components,
     )
+
+
+def create_triangular_graph(
+    coords,
+    mesh_node_distance=3,
+    coords_crs: pyproj.crs.CRS | None = None,
+    graph_crs: pyproj.crs.CRS | None = None,
+    decode_mask: Iterable[bool] | None = None,
+    return_components: bool = False,
+):
+    """
+    Create a LAM graph using Delaunay triangulation for the mesh connectivity.
+
+    This graph uses Delaunay triangulation to create the mesh-to-mesh (m2m)
+    connections. Each mesh node is connected to its Delaunay neighbours
+    with bidirectional edges.
+
+    The grid to mesh connectivity connects each mesh node to grid nodes withing
+    distance 0.51d, where d is the length of diagonal edges between neighbouring
+    mesh nodes.
+    The mesh to grid connectivity connects each grid point to the 4 nearest mesh nodes.
+
+    Parameters
+    ----------
+    coords: np.ndarray
+        2D array of grid point positions, in coordinate CRS
+    mesh_node_distance: float
+        Distance (in x- and y-direction) between created mesh nodes,
+        in coordinate system of coords
+    coords_crs: pyproj.crs.CRS or None
+        Coordinate Reference System (CRS) of the input `coords`. Must be a
+        pyproj.crs.CRS or cartopy.crs.CRS.
+    graph_crs: pyproj.crs.CRS or None
+        CRS where the graph creation should take place. If both `coords_crs`
+        and `graph_crs` are given, coords are transformed from `coords_crs` to
+        `graph_crs`. If any one of them is None, the original coords are used.
+    decode_mask: Iterable[bool] or None
+        An Iterable of booleans, masking which grid positions should be decoded
+        to (included in the m2g subgraph), i.e., which positions should be output.
+        Must have the same length as `coords`. If None (default), all grid nodes
+        are included.
+    return_components: bool, default False
+        If True, the function returns a dict with m2g, m2m, and g2m as separate
+        graphs. If False, returns one combined graph.
+
+    Returns
+    -------
+    networkx.DiGraph or dict[networkx.DiGraph]
+        The graph or graph components.
+    """
+    return create_all_graph_components(
+        coords=coords,
+        m2m_connectivity="triangular",
+        m2m_connectivity_kwargs=dict(mesh_node_distance=mesh_node_distance),
+        g2m_connectivity="within_radius",
+        m2g_connectivity="nearest_neighbours",
+        g2m_connectivity_kwargs=dict(
+            rel_max_dist=0.51,
+        ),
+        m2g_connectivity_kwargs=dict(
+            max_num_neighbours=4,
+        ),
+        coords_crs=coords_crs,
+        graph_crs=graph_crs,
+        decode_mask=decode_mask,
+        return_components=return_components,
+    )
+
+
+def create_knn_graph(
+    coords,
+    mesh_node_distance=3,
+    k=6,
+    coords_crs: pyproj.crs.CRS | None = None,
+    graph_crs: pyproj.crs.CRS | None = None,
+    decode_mask: Iterable[bool] | None = None,
+    return_components: bool = False,
+):
+    """
+    Create a LAM graph using K-Nearest Neighbours for the mesh connectivity.
+
+    This graph connects each mesh node to its `k` nearest neighbours
+    with bidirectional edges.
+
+    The grid to mesh connectivity connects each mesh node to grid nodes withing
+    distance 0.51d, where d is the length of diagonal edges between neighbouring
+    mesh nodes.
+    The mesh to grid connectivity connects each grid point to the 4 nearest mesh nodes.
+
+    Parameters
+    ----------
+    coords: np.ndarray
+        2D array of grid point positions, in coordinate CRS
+    mesh_node_distance: float
+        Distance (in x- and y-direction) between created mesh nodes,
+        in coordinate system of coords
+    k: int, default 6
+        Number of nearest neighbours to connect each mesh node to.
+    coords_crs: pyproj.crs.CRS or None
+        Coordinate Reference System (CRS) of the input `coords`. Must be a
+        pyproj.crs.CRS or cartopy.crs.CRS.
+    graph_crs: pyproj.crs.CRS or None
+        CRS where the graph creation should take place. If both `coords_crs`
+        and `graph_crs` are given, coords are transformed from `coords_crs` to
+        `graph_crs`. If any one of them is None, the original coords are used.
+    decode_mask: Iterable[bool] or None
+        An Iterable of booleans, masking which grid positions should be decoded
+        to (included in the m2g subgraph), i.e., which positions should be output.
+        Must have the same length as `coords`. If None (default), all grid nodes
+        are included.
+    return_components: bool, default False
+        If True, the function returns a dict with m2g, m2m, and g2m as separate
+        graphs. If False, returns one combined graph.
+
+    Returns
+    -------
+    networkx.DiGraph or dict[networkx.DiGraph]
+        The graph or graph components.
+    """
+    return create_all_graph_components(
+        coords=coords,
+        m2m_connectivity="knn",
+        m2m_connectivity_kwargs=dict(
+            mesh_node_distance=mesh_node_distance,
+            k=k,
+        ),
+        g2m_connectivity="within_radius",
+        m2g_connectivity="nearest_neighbours",
+        g2m_connectivity_kwargs=dict(
+            rel_max_dist=0.51,
+        ),
+        m2g_connectivity_kwargs=dict(
+            max_num_neighbours=4,
+        ),
+        coords_crs=coords_crs,
+        graph_crs=graph_crs,
+        decode_mask=decode_mask,
+        return_components=return_components,
+    )
+
+
+def create_radius_graph(
+    coords,
+    mesh_node_distance=3,
+    radius=None,
+    coords_crs: pyproj.crs.CRS | None = None,
+    graph_crs: pyproj.crs.CRS | None = None,
+    decode_mask: Iterable[bool] | None = None,
+    return_components: bool = False,
+):
+    """
+    Create a LAM graph using radius-based connectivity for the mesh.
+
+    This graph connects each mesh node to all other mesh nodes within
+    the given `radius` with bidirectional edges.
+
+    The grid to mesh connectivity connects each mesh node to grid nodes withing
+    distance 0.51d, where d is the length of diagonal edges between neighbouring
+    mesh nodes.
+    The mesh to grid connectivity connects each grid point to the 4 nearest mesh nodes.
+
+    Parameters
+    ----------
+    coords: np.ndarray
+        2D array of grid point positions, in coordinate CRS
+    mesh_node_distance: float
+        Distance (in x- and y-direction) between created mesh nodes,
+        in coordinate system of coords
+    radius: float or None
+        Radius within which to connect mesh nodes. If None, defaults to
+        1.5 * mesh_node_distance.
+    coords_crs: pyproj.crs.CRS or None
+        Coordinate Reference System (CRS) of the input `coords`. Must be a
+        pyproj.crs.CRS or cartopy.crs.CRS.
+    graph_crs: pyproj.crs.CRS or None
+        CRS where the graph creation should take place. If both `coords_crs`
+        and `graph_crs` are given, coords are transformed from `coords_crs` to
+        `graph_crs`. If any one of them is None, the original coords are used.
+    decode_mask: Iterable[bool] or None
+        An Iterable of booleans, masking which grid positions should be decoded
+        to (included in the m2g subgraph), i.e., which positions should be output.
+        Must have the same length as `coords`. If None (default), all grid nodes
+        are included.
+    return_components: bool, default False
+        If True, the function returns a dict with m2g, m2m, and g2m as separate
+        graphs. If False, returns one combined graph.
+
+    Returns
+    -------
+    networkx.DiGraph or dict[networkx.DiGraph]
+        The graph or graph components.
+    """
+    return create_all_graph_components(
+        coords=coords,
+        m2m_connectivity="radius",
+        m2m_connectivity_kwargs=dict(
+            mesh_node_distance=mesh_node_distance,
+            radius=radius,
+        ),
+        g2m_connectivity="within_radius",
+        m2g_connectivity="nearest_neighbours",
+        g2m_connectivity_kwargs=dict(
+            rel_max_dist=0.51,
+        ),
+        m2g_connectivity_kwargs=dict(
+            max_num_neighbours=4,
+        ),
+        coords_crs=coords_crs,
+        graph_crs=graph_crs,
+        decode_mask=decode_mask,
+        return_components=return_components,
+    )

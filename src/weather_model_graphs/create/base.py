@@ -29,6 +29,9 @@ from .mesh.kinds.flat import (
     create_flat_singlescale_mesh_graph,
 )
 from .mesh.kinds.hierarchical import create_hierarchical_multiscale_mesh_graph
+from .mesh.kinds.knn import create_knn_mesh_graph
+from .mesh.kinds.radius import create_radius_mesh_graph
+from .mesh.kinds.triangular import create_triangular_mesh_graph
 
 
 def create_all_graph_components(
@@ -145,6 +148,24 @@ def create_all_graph_components(
     elif m2m_connectivity == "flat_multiscale":
         graph_components["m2m"] = create_flat_multiscale_mesh_graph(
             xy=xy,
+            **m2m_connectivity_kwargs,
+        )
+        grid_connect_graph = graph_components["m2m"]
+    elif m2m_connectivity == "triangular":
+        graph_components["m2m"] = create_triangular_mesh_graph(
+            xy,
+            **m2m_connectivity_kwargs,
+        )
+        grid_connect_graph = graph_components["m2m"]
+    elif m2m_connectivity == "knn":
+        graph_components["m2m"] = create_knn_mesh_graph(
+            xy,
+            **m2m_connectivity_kwargs,
+        )
+        grid_connect_graph = graph_components["m2m"]
+    elif m2m_connectivity == "radius":
+        graph_components["m2m"] = create_radius_mesh_graph(
+            xy,
             **m2m_connectivity_kwargs,
         )
         grid_connect_graph = graph_components["m2m"]
